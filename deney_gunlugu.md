@@ -26,28 +26,37 @@ Her deneyden sonra buraya kısa bir not yaz. Raporun hammaddesi bu notlar olacak
 
 ---
 
+## ⚠️ Kod düzeltmesi (24 Kasım 2026) – D2 ve D3 yeniden yapıldı
+
+- **Sorun:** Federe deneylerde her istemci her turda verisini **yeniden karıştırıp** ilk 200 soruyu kullanıyordu. Bu yüzden bazı sorular 2-3 kez görüldü, her istemcinin verisinin **~%33'ü hiç görülmedi**. Baseline (D1) ise 2000 sorunun hepsini birer kez görmüştü, yani karşılaştırma tam adil değildi.
+- **Düzeltme:** Veri bir kez karıştırılıyor, her tur sıradaki 200 soruyu alıyor (tur 1 → 1-200, tur 2 → 201-400 ...). Artık 5 turda 1000 sorunun hepsi tam bir kez görülüyor.
+- **Sonuç:** D2 ve D3 düzeltilmiş kodla tekrar çalıştırıldı. Aşağıdaki tablolarda **yeni (v2)** sonuçlar var. Eski sonuçlar `results/federe_noniid_v1.csv` ve `results/federe_iid_v1.csv` dosyalarında duruyor. Eski ile yeni arasındaki farklar 5 puanın altında, yani düzeltme ana sonucu değiştirmedi.
+
+---
+
 ## D2 – Federe öğrenme, non-IID (A = sadece tıp, B = sadece finans)
 
-- **Tarih:** 4 Kasım 2026
+- **Tarih:** 4 Kasım 2026 (ilk), 24 Kasım 2026 (düzeltilmiş kodla tekrar)
 - **Ne yaptım:** Flower simülasyonu, 2 istemci, 5 tur, her turda her istemci 50 adım (toplam 500 adım, baseline ile aynı). Sunucu FedAvg ile ortalama aldı. Veri istemcilerden hiç çıkmadı.
-- **Sonuç (tur tur):**
+- **Sonuç (tur tur, v2):**
 
 | Tur | Tıp | Finans | Ağda giden toplam |
 |---|---|---|---|
 | 0 | %37,0 | %58,0 | 0 MB |
-| 1 | %40,5 | %64,5 | 8,7 MB |
-| 2 | %39,0 | %67,0 | 17,3 MB |
-| 3 | %38,5 | %70,5 | 26,0 MB |
-| 4 | %40,0 | %74,5 | 34,6 MB |
-| 5 | %37,0 | %74,5 | 43,3 MB |
+| 1 | %36,5 | %61,0 | 8,7 MB |
+| 2 | %37,0 | %68,0 | 17,3 MB |
+| 3 | %40,0 | %72,0 | 26,0 MB |
+| 4 | %40,0 | %75,0 | 34,6 MB |
+| 5 | %40,0 | %71,0 | 43,3 MB |
 
-- **Baseline ile karşılaştırma:** Finans: federe %74,5, baseline %75,5. Tıp: federe %37,0, baseline %37,5.
-- **Süre:** 5,4 dakika (baseline 3,8 dakika)
+- **Eski çalıştırma (v1) son tur:** Tıp %37,0, finans %74,5
+- **Baseline ile karşılaştırma:** Finans: federe %71,0, baseline %75,5 (4,5 puan, sınırda). Tıp: federe %40,0, baseline %37,5 (2,5 puan, şans).
+- **Süre:** 10,6 dakika. Yavaş çalıştı, çünkü bilgisayar yeniden başlayınca "istemciler ekran kartını sırayla kullansın" ayarı sıfırlanmıştı. Ayar düzeltildi; artık `federe.py` her çalıştırmada bunu kendisi yapıyor.
 - **Tam model gönderilseydi:** ~1 GB × 4 transfer × 5 tur ≈ 20 GB. LoRA ile: 43 MB.
 
 ### Bu kısmı SEN dolduracaksın
 
-- Hastane (A) hiç finans sorusu görmedi. Ortak model yine de finansta %74,5'e çıktı, çünkü ___
+- Hastane (A) hiç finans sorusu görmedi. Ortak model yine de finansta %71'e çıktı, çünkü ___
 - Federe öğrenme, verileri tek yerde toplamaya (baseline) göre ___ (daha iyi / neredeyse aynı / çok daha kötü) sonuç verdi.
 - Ağ trafiği açısından LoRA kullanmanın faydası: ___
 
@@ -55,29 +64,49 @@ Her deneyden sonra buraya kısa bir not yaz. Raporun hammaddesi bu notlar olacak
 
 ## D3 – Federe öğrenme, IID (iki istemcide de karışık tıp + finans)
 
-- **Tarih:** 5 Kasım 2026
+- **Tarih:** 5 Kasım 2026 (ilk), 24 Kasım 2026 (düzeltilmiş kodla tekrar)
 - **Ne yaptım:** D2 ile aynı ayarlar. Tek fark: aynı 2000 soru karıştırılıp ikiye bölündü, her istemcide ~500 tıp + ~500 finans var.
-- **Sonuç (tur tur):**
+- **Sonuç (tur tur, v2):**
 
 | Tur | Tıp | Finans | Ağda giden toplam |
 |---|---|---|---|
 | 0 | %37,0 | %58,0 | 0 MB |
-| 1 | %37,0 | %63,0 | 8,7 MB |
-| 2 | %37,0 | %63,0 | 17,3 MB |
-| 3 | %36,5 | %74,5 | 26,0 MB |
-| 4 | %35,0 | %73,5 | 34,6 MB |
-| 5 | %36,5 | %74,0 | 43,3 MB |
+| 1 | %37,0 | %66,0 | 8,7 MB |
+| 2 | %36,0 | %71,5 | 17,3 MB |
+| 3 | %36,5 | %65,0 | 26,0 MB |
+| 4 | %40,5 | %71,5 | 34,6 MB |
+| 5 | %37,5 | %73,0 | 43,3 MB |
 
-- **Üç deneyin karşılaştırması (son durum):**
+- **Eski çalıştırma (v1) son tur:** Tıp %36,5, finans %74,0
+- **Gözlem:** Finans 3. turda 71,5 → 65'e düştü (6,5 puan), sonra 71,5 ve 73'e geri çıktı. Bu bir **dalgalanma**, kalıcı bir bozulma değil. Federe öğrenmede her turda iki istemcinin ortalaması alındığı için bir turluk sarsıntılar olabiliyor.
+- **Süre:** 7,6 dakika
+- **Not:** İlk denemede (5 Kasım) ekran kartı belleği dolduğu için deney çok yavaşladı (19 dakikada 1 tur bile bitmedi). Deneyi durdurup ekran kartını kullanan programları (Teams, Chrome, Spotify) kapattım ve yeniden başlattım.
+
+### Üç deneyin karşılaştırması (son tur, v2)
 
 | | Tıp | Finans | Veri paylaşıldı mı? |
 |---|---|---|---|
+| "Hep en sık şıkkı seç" (akılsız tahmin) | %35,5 | %40,5 | – |
+| Eğitimsiz model | %37,0 | %58,0 | – |
 | D1 Baseline (merkezi) | %37,5 | %75,5 | Evet |
-| D2 Federe non-IID | %37,0 | %74,5 | Hayır |
-| D3 Federe IID | %36,5 | %74,0 | Hayır |
+| D2 Federe non-IID | %40,0 | %71,0 | Hayır |
+| D3 Federe IID | %37,5 | %73,0 | Hayır |
 
-- **Süre:** 5,6 dakika
-- **Not:** İlk denemede ekran kartı belleği dolduğu için deney çok yavaşladı (19 dakikada 1 tur bile bitmedi). Deneyi durdurup ekran kartını kullanan programları (Teams, Chrome, Spotify) kapattım ve yeniden başlattım.
+- **Finans sıralaması:** D1 (75,5) > D3 IID (73) > D2 non-IID (71). Bu sıra teorinin beklentisiyle uyumlu: non-IID'de finans güncellemesi, finansı hiç görmemiş hastanenin güncellemesiyle ortalanıp "sulanıyor". Ama farklar 5 puanın altında; tek çalıştırmayla bu sıralamanın kesin olduğunu söyleyemeyiz. Kesin cevap için farklı seed'lerle tekrar gerekiyor.
+- **Tıp:** Bütün deneylerde %37-40 arasında. "Hep A de" stratejisi bile %35,5 alıyor, yani tıp öğrenilmedi.
+
+### Sonuçların arkasında ne var? (24 Kasım'da yapılan kontrol)
+
+Modelin hangi şıkları seçtiğini saydık (200 finans sorusu):
+
+| | A (olumsuz) | B (nötr) | C (olumlu) |
+|---|---|---|---|
+| Gerçek cevaplar | 56 | 63 | 81 |
+| Eğitimsiz model seçti | 93 | **1** | 106 |
+| Eğitilmiş model (D1) seçti | 64 | **56** | 80 |
+
+- Eğitimsiz model "nötr" cevabını neredeyse **hiç** vermiyordu. Finanstaki artışın büyük kısmı, modelin bu veri setinde "nötr" cevabını kullanmayı öğrenmesinden geliyor. Yani model finans **bilgisi** değil, finans haberlerini **bu veri setinin kurallarına göre sınıflandırma becerisi** öğrendi.
+- Tıpta model eğitimden sonra A şıkkını daha sık seçmeye başladı (50 → 77 kez). Eğitim verisinde en sık doğru cevap A olduğu için model "A sık doğru çıkıyor" kalıbını öğrendi, tıp bilgisi değil.
 
 ### Bu kısmı SEN dolduracaksın
 
@@ -88,8 +117,13 @@ Her deneyden sonra buraya kısa bir not yaz. Raporun hammaddesi bu notlar olacak
 
 ## İleride yapılacak deneyler – unutma listesi
 
-- [ ] **LoRA'yı küçült (r=8 → r=4):** LoRA dosyası yarıya iner, ağ trafiği de yarıya iner. Soru: doğruluk düşer mi?
-- [ ] **Daha az tur:** Finans 4. turda zaten %74,5'e ulaşmıştı. Daha az turla aynı sonuç alınabilir mi? (Daha az tur = daha az trafik)
+Öncelik sırasıyla:
+
+- [ ] **D4 – Sadece yerel eğitim:** Hastane federasyona katılmayıp tek başına eğitseydi ne olurdu? Federe öğrenmenin faydasını gösterir.
+- [ ] **LoRA rank (r = 4, 8, 16):** r=4 ile LoRA ve ağ trafiği yarıya iner. Soru: doğruluk düşer mi?
+- [ ] **16 bit gönderim:** LoRA sayıları 32 bit yerine 16 bitle gönderilirse trafik yarıya iner (43 → ~22 MB). Doğruluk bozulur mu?
+- [ ] **Tekrar (seed 42, 43, 44):** D1 > IID > non-IID sıralaması gerçek mi, şans mı?
+- [ ] *(Zaman kalırsa)* **Tur × adım dengesi:** 1×250, 5×50, 10×25 (toplam eğitim aynı). Daha az tur = daha az trafik.
 
 ---
 

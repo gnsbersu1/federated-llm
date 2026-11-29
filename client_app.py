@@ -8,6 +8,8 @@
 #
 #  Baseline ile AYNI eğitim kodunu (ortak.egit) kullanır.
 # =====================================================================
+import random
+
 import torch
 from flwr.app import ArrayRecord, Context, Message, MetricRecord, RecordDict
 from flwr.clientapp import ClientApp
@@ -36,9 +38,18 @@ def train(msg: Message, context: Context):
     set_peft_model_state_dict(model, gelen_lora)
 
     # --- 2) SADECE kendi verimle eğit ---
+    # Veriyi her turda AYNI sırayla karıştır (sabit seed), sonra bu tura düşen dilimi al.
+    # Tur 1 → 1-200. sorular, tur 2 → 201-400. sorular ... Böylece 5 turda 1000 sorunun
+    # her biri tam BİR kez görülür, baseline gibi. (Eskiden her tur yeniden karıştırılıyordu;
+    # bazı sorular 2-3 kez geliyor, ~%33'ü hiç gelmiyordu.)
     veri = ortak.jsonl_oku(f"istemci{istemci}_{bolme}")
-    yukleyici = ortak.veri_yukleyici(veri, tok, config.BATCH_BOYUTU, karistir=True)
-    print(f"[İstemci {istemci}] tur {tur}: {len(veri)} örnekten {config.LOKAL_ADIM} adım eğitiliyor...")
+    random.Random(config.SEED).shuffle(veri)
+    tur_basina = config.LOKAL_ADIM * config.BATCH_BOYUTU * config.GRAD_BIRIKTIRME  # 50 × 2 × 2 = 200 soru
+    bas = (tur - 1) * tur_basina % len(veri)
+    dilim = (veri + veri)[bas : bas + tur_basina]  # veri biterse başa sar (5'ten fazla tur için)
+    yukleyici = ortak.veri_yukleyici(dilim, tok, config.BATCH_BOYUTU, karistir=False)
+    print(f"[İstemci {istemci}] tur {tur}: {bas + 1}-{bas + tur_basina}. sorular ({len(veri)} sorudan), "
+          f"{config.LOKAL_ADIM} adım eğitiliyor...")
     train_loss = ortak.egit(model, yukleyici, device, max_adim=config.LOKAL_ADIM)
 
     # --- 3) Sadece LoRA ağırlıklarını geri gönder (modelin kendisi ~1 GB, LoRA ~2 MB) ---
@@ -48,7 +59,7 @@ def train(msg: Message, context: Context):
         "metrics": MetricRecord({
             "train_loss": train_loss,
             # FedAvg ağırlıklı ortalama için: kim daha çok veriyle eğittiyse sözü o kadar geçer
-            "num-examples": config.LOKAL_ADIM * config.BATCH_BOYUTU * config.GRAD_BIRIKTIRME,
+            "num-examples": tur_basina,
         }),
     })
 

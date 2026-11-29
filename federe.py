@@ -27,9 +27,26 @@ ortam["PYTHONUTF8"] = "1"
 ortam["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 ortam["TRANSFORMERS_VERBOSITY"] = "error"
 
-# flwr programı, şu an çalışan Python'un yanında duruyor
-flwr = Path(sys.executable).parent / ("flwr.exe" if os.name == "nt" else "flwr")
-komut = [str(flwr), "run", ".", "--stream", "--run-config", f"bolme='{bolme}' tur-sayisi={tur}"]
+# flwr ve flower-superlink programları, şu an çalışan Python'un yanında duruyor.
+# Bu klasörü PATH'in (Windows'un program arama listesi) başına ekliyoruz; yoksa flwr,
+# arka planda flower-superlink'i başlatmak istediğinde onu bulamıyor.
+program_klasoru = Path(sys.executable).parent
+ortam["PATH"] = str(program_klasoru) + os.pathsep + ortam.get("PATH", "")
+flwr = program_klasoru / ("flwr.exe" if os.name == "nt" else "flwr")
+
+# Her istemciye 1 ekran kartı ayır → istemciler ekran kartını SIRAYLA kullanır.
+# Bu ayar yapılmazsa iki istemci + sunucu aynı anda karta yüklenir, 6 GB bellek dolar
+# ve eğitim 5-10 kat yavaşlar. Flower bu ayarı bazen sıfırladığı için her seferinde yeniden yapıyoruz.
+# (Ekran kartı yoksa, örneğin Mac'te, 0 veriyoruz; yoksa istemciler hiç başlayamaz.)
+import torch
+gpu = "1.0" if torch.cuda.is_available() else "0.0"
+ayar = subprocess.run([str(flwr), "federation", "simulation-config", "@none/default", "local",
+                       "--client-resources-num-gpus", gpu, "--client-resources-num-cpus", "2"],
+                      env=ortam, capture_output=True, text=True, encoding="utf-8", errors="replace")
+if ayar.returncode != 0:
+    print("UYARI: istemci ekran kartı ayarı yapılamadı, deney yavaş çalışabilir:\n", ayar.stdout, ayar.stderr)
+
+komut =[str(flwr), "run", ".", "--stream", "--run-config", f"bolme='{bolme}' tur-sayisi={tur}"]
 print("Çalıştırılıyor:", " ".join(komut), "\n")
 
 # Çıktıyı satır satır oku; sadece işe yarayanları göster
