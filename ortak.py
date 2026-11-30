@@ -77,6 +77,23 @@ def jsonl_oku(ad):
         return [json.loads(satir) for satir in f]
 
 
+def tur_dilimi(veri, tur):
+    """Bir istemcinin verisinden, verilen tura düşen soruları seçer.
+
+    Veri her seferinde AYNI sırayla karıştırılır (sabit seed), sonra sıradaki dilim alınır:
+    tur 1 → 1-200. sorular, tur 2 → 201-400. sorular ... 5 turda 1000 sorunun her biri tam bir kez.
+    Federe istemci (client_app.py) ve yerel deney (yerel.py) bunu kullanır, böylece ikisi de
+    birebir aynı soruları aynı sırayla görür.
+    Döndürür: (dilim, baslangic_sirasi)
+    """
+    veri = list(veri)
+    random.Random(config.SEED).shuffle(veri)
+    tur_basina = config.LOKAL_ADIM * config.BATCH_BOYUTU * config.GRAD_BIRIKTIRME  # 50 × 2 × 2 = 200 soru
+    bas = (tur - 1) * tur_basina % len(veri)
+    dilim = (veri + veri)[bas : bas + tur_basina]  # veri biterse başa sar (5'ten fazla tur için)
+    return dilim, bas
+
+
 def tokenle(ornek, tok):
     """Bir konuşmayı token'lara çevirir ve 'labels' (öğrenilecek kısım) hazırlar.
 

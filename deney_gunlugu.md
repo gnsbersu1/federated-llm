@@ -115,11 +115,49 @@ Modelin hangi şıkları seçtiğini saydık (200 finans sorusu):
 
 ---
 
+## D4 – Sadece yerel eğitim (işbirliği YOK)
+
+- **Tarih:** 30 Kasım 2026
+- **Ne yaptım:** Hastane (A) ve finans şirketi (B) ayrı ayrı, sadece kendi verileriyle eğitildi (`yerel.py`). Her şey federe istemciyle aynıydı: aynı başlangıç, aynı sorular aynı sırayla, 5 tur × 50 adım. Tek fark: turlar arasında kimseyle ortalama alınmadı. Ağ trafiği 0 MB.
+- **Tahminim:** Hastane finansta federe gibi ~%71'e çıkar. (Yanlış çıktı!)
+- **Sonuç (tur tur):**
+
+| Tur | Yerel A (hastane) Tıp | Yerel A Finans | Yerel B (finans) Tıp | Yerel B Finans |
+|---|---|---|---|---|
+| 0 | %37,0 | %58,0 | %37,0 | %58,0 |
+| 1 | %29,5 | %61,0 | %39,0 | %71,0 |
+| 2 | %35,5 | %42,5 | %39,5 | %71,5 |
+| 3 | %42,5 | %40,5 | %41,5 | %65,0 |
+| 4 | %39,0 | **%30,0** | %37,0 | %72,5 |
+| 5 | %39,5 | **%42,5** | %39,5 | %72,5 |
+
+- **Karşılaştırma (son tur):**
+
+| Model | Tıp | Finans | Ağ trafiği |
+|---|---|---|---|
+| Yerel A (hastane tek başına) | %39,5 | **%42,5** | 0 MB |
+| Yerel B (finans şirketi tek başına) | %39,5 | %72,5 | 0 MB |
+| **D2 Federe non-IID (ortak model)** | **%40,0** | **%71,0** | 43 MB |
+| D1 Baseline (veri tek yerde) | %37,5 | %75,5 | – |
+
+- **Ana bulgu:** Hastane tek başına eğitince finans doğruluğu **düştü**: eğitimsiz modelin %58'inden %42,5'e (bir turda %30'a kadar). Sadece tıp sorularıyla eğitilen model, daha önce bildiği finans becerisini kısmen **unuttu**. Bu durumun adı **"yıkıcı unutma" (catastrophic forgetting)**. Federe öğrenmeye katılınca hastanenin modeli finansta **%71** aldı, yani işbirliği hastaneye **+28,5 puan** kazandırdı.
+- **Finans şirketi için:** Tek başına %72,5, federe modelde %71. Fark 1,5 puan, yani şans. İşbirliği finans şirketine zarar vermedi.
+- **Tıp:** Bütün modellerde %39,5-40. İşbirliği tıpta ne kazandırdı ne kaybettirdi (tıp zaten öğrenilemiyor).
+- **Süre:** A ~3,2 dk, B ~3,0 dk (Flower olmadığı için federe deneyden hızlı)
+
+### Bu kısmı SEN dolduracaksın
+
+- Tahminim ___ idi, gerçek sonuç ___ çıktı.
+- Hastane federe öğrenmeye katılarak finansta ___ puan kazandı.
+- Bu deney federe öğrenme hakkında şunu gösteriyor: ___
+
+---
+
 ## İleride yapılacak deneyler – unutma listesi
 
 Öncelik sırasıyla:
 
-- [ ] **D4 – Sadece yerel eğitim:** Hastane federasyona katılmayıp tek başına eğitseydi ne olurdu? Federe öğrenmenin faydasını gösterir.
+- [x] **D4 – Sadece yerel eğitim:** Hastane federasyona katılmayıp tek başına eğitseydi ne olurdu? Federe öğrenmenin faydasını gösterir.
 - [ ] **LoRA rank (r = 4, 8, 16):** r=4 ile LoRA ve ağ trafiği yarıya iner. Soru: doğruluk düşer mi?
 - [ ] **16 bit gönderim:** LoRA sayıları 32 bit yerine 16 bitle gönderilirse trafik yarıya iner (43 → ~22 MB). Doğruluk bozulur mu?
 - [ ] **Tekrar (seed 42, 43, 44):** D1 > IID > non-IID sıralaması gerçek mi, şans mı?
