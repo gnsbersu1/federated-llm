@@ -145,6 +145,14 @@ Modelin hangi şıkları seçtiğini saydık (200 finans sorusu):
 - **Tıp:** Bütün modellerde %39,5-40. İşbirliği tıpta ne kazandırdı ne kaybettirdi (tıp zaten öğrenilemiyor).
 - **Süre:** A ~3,2 dk, B ~3,0 dk (Flower olmadığı için federe deneyden hızlı)
 
+### ⭐ Ana bulgu (rapor özeti, sunumun son slaytı ve mülakat için)
+
+> Yalnızca kendi tıp verisiyle eğitilen hastane modeli, finans görevinde yıkıcı unutma yaşayarak %58'den %42,5'e geriledi. Federe öğrenmede ise finans şirketinin güncellemeleri her turda ortalamaya katıldığından bu unutma önlendi ve hastanenin de kullandığı ortak model finansta %71'e ulaştı. Böylece işbirliği hastaneye, hiçbir veri paylaşmadan 28,5 puanlık bir kazanç sağladı; finans şirketi ise bu işbirliğinden kayda değer bir kayıp yaşamadı (%72,5'e karşı %71).
+
+- **Neden güvenilir?** 28,5 puanlık fark, 200 soruluk sınavdaki şans dalgalanmasının (±3-5 puan) çok üstünde. Projedeki en büyük ve en net fark bu.
+- **Sınırlama:** Tek çalıştırma. Farklı seed'lerle tekrarlanıp doğrulanması planlanıyor.
+- **"Bir kez mi çıktı?" sorusuna cevap:** "Evet, tek çalıştırma. Ama 28,5 puanlık fark şans dalgalanmasının çok üstünde, bu yüzden sonucun gerçek olduğuna güveniyorum. Zaman kalırsa farklı seed'lerle tekrarlayıp doğrulayacağım."
+
 ### Bu kısmı SEN dolduracaksın
 
 - Tahminim ___ idi, gerçek sonuç ___ çıktı.
