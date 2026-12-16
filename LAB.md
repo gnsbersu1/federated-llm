@@ -6,7 +6,7 @@
 | **Mac2** | İstemci A — hastane | `192.168.10.2` | `istemciA_noniid.jsonl` |
 | **Mac3** | İstemci B — finans şirketi | `192.168.10.3` | `istemciB_noniid.jsonl` |
 
-Kolaylık için `data.zip`'in tamamı (5 dosya) her Mac'e konur. Her Mac yalnızca kendi dosyasını okur.
+Veri repo'daki `data.zip` içinde (5 dosya, ~1,7 MB). Hepsi her Mac'e konur, her Mac yalnızca kendi dosyasını okur.
 
 ---
 
@@ -49,9 +49,9 @@ git clone https://github.com/gnsbersu1/federated-llm.git ~/fedlora_proje/federat
 ```
 Repo gizliyse GitHub kullanıcı adı ve şifre/token ister.
 
-`data.zip`'i e-postadan **İndirilenler**'e kaydet, sonra:
+Veri (`data.zip`) kodla birlikte indi. Açmak için:
 ```
-cd ~/fedlora_proje && unzip ~/Downloads/data.zip
+cd ~/fedlora_proje && unzip federated-llm/data.zip
 ls ~/fedlora_proje/data
 ```
 5 dosya görmelisin: `istemciA_iid`, `istemciA_noniid`, `istemciB_iid`, `istemciB_noniid`, `test` (hepsi `.jsonl`).
