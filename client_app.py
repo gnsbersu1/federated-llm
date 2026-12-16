@@ -25,7 +25,11 @@ def train(msg: Message, context: Context):
     # Flower her istemciye bir numara verir: 0 → İstemci A (hastane), 1 → İstemci B (finans)
     istemci = "AB"[context.node_config["partition-id"]]
     bolme = context.run_config["bolme"]          # "noniid" (gerçek senaryo) ya da "iid"
-    tur = msg.content["config"]["server-round"]  # kaçıncı turdayız
+    # Kaçıncı turdayız? Elektrik kesintisinden sonra devam ediliyorsa Flower turları yine 1'den
+    # sayar; sunucu kaç tur kaydırmamız gerektiğini "tur-kaydirma" ile bildirir.
+    tur = msg.content["config"]["server-round"] + int(msg.content["config"].get("tur-kaydirma", 0))
+    etiket = context.run_config.get("etiket", "")
+    ortak.log_dosyasina_da_yaz(f"federe_{bolme}" + (f"_{etiket}" if etiket else "") + f"_istemci{istemci}")
 
     ortak.seed_ayarla(config.SEED + tur)  # her tur farklı ama tekrarlanabilir rastgelelik
     device = ortak.cihaz_sec()

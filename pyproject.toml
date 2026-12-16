@@ -29,3 +29,5 @@ clientapp = "client_app:app"
 [tool.flwr.app.config]
 bolme = "noniid"     # "noniid": A sadece tıp, B sadece finans  |  "iid": karışık
 tur-sayisi = 5
+etiket = ""          # sonuç dosyalarının adına eklenir: "lab" → federe_noniid_lab.csv (eski sonuçlar ezilmez)
+devam = false        # true: elektrik kesildiyse son kaydedilen turdan devam et

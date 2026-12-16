@@ -3,6 +3,8 @@
 #  Çalıştırma:  python federe.py            (non-IID: A sadece tıp, B sadece finans)
 #               python federe.py --iid      (IID: iki istemciye karışık veri)
 #               python federe.py --tur 1    (sadece 1 tur, hızlı deneme)
+#               python federe.py --etiket prova   (sonuçlar federe_noniid_prova.csv'ye yazılır)
+#               python federe.py --etiket prova --devam   (kesintiden sonra kalınan turdan devam)
 #
 #  Bu dosya sadece "flwr run" komutunu doğru ayarlarla çalıştırır ve
 #  ekrandaki gereksiz mesajları (Ray'in Windows uyarıları) gizler.
@@ -15,8 +17,13 @@ from pathlib import Path
 
 import config
 
-bolme = "iid" if "--iid" in sys.argv else "noniid"
+# Çıktı bir dosyaya yönlendirilse bile Türkçe karakterler yüzünden çökmesin
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
+bolme ="iid" if "--iid" in sys.argv else "noniid"
 tur = sys.argv[sys.argv.index("--tur") + 1] if "--tur" in sys.argv else str(config.TUR_SAYISI)
+etiket = sys.argv[sys.argv.index("--etiket") + 1] if "--etiket" in sys.argv else ""
+devam = "true" if "--devam" in sys.argv else "false"
 
 # Ayarlar (ortam değişkenleri)
 ortam = os.environ.copy()
@@ -46,7 +53,7 @@ ayar = subprocess.run([str(flwr), "federation", "simulation-config", "@none/defa
 if ayar.returncode != 0:
     print("UYARI: istemci ekran kartı ayarı yapılamadı, deney yavaş çalışabilir:\n", ayar.stdout, ayar.stderr)
 
-komut =[str(flwr), "run", ".", "--stream", "--run-config", f"bolme='{bolme}' tur-sayisi={tur}"]
+komut =[str(flwr), "run", ".", "--stream", "--run-config", f"bolme='{bolme}' tur-sayisi={tur} etiket='{etiket}' devam={devam}"]
 print("Çalıştırılıyor:", " ".join(komut), "\n")
 
 # Çıktıyı satır satır oku; sadece işe yarayanları göster

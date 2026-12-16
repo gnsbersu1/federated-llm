@@ -4,9 +4,12 @@
 #  kullanır. Böylece merkezi ve federe eğitim AYNI kodla yapılır; tek fark
 #  verinin nasıl dağıtıldığıdır. Bu, karşılaştırmanın adil olması için önemli.
 # =====================================================================
+import csv
 import json
 import os
 import random
+import sys
+import time
 
 import numpy as np
 import torch
@@ -238,3 +241,54 @@ def cevap_uret(model, tok, soru, device, max_token=80):
     girdi = tok(metin, return_tensors="pt").to(device)
     cikti = model.generate(**girdi, max_new_tokens=max_token, do_sample=False)  # do_sample=False: hep aynı cevap
     return tok.decode(cikti[0][girdi["input_ids"].shape[1]:], skip_special_tokens=True).strip()
+
+
+# ---------------------------------------------------------------------
+# Kayıt (log) ve elektrik kesintisine dayanıklılık
+# ---------------------------------------------------------------------
+class _EkranVeDosya:
+    """Ekrana yazılan her şeyi aynen ekrana yazar, ayrıca satır başına saat ekleyerek dosyaya da yazar."""
+
+    def __init__(self, ekran, yol):
+        self.ekran, self.yol, self.satir_basi = ekran, yol, True
+
+    def write(self, metin):
+        self.ekran.write(metin)
+        with open(self.yol, "a", encoding="utf-8") as f:
+            for parca in metin.splitlines(keepends=True):
+                if self.satir_basi:
+                    f.write(time.strftime("[%Y-%m-%d %H:%M:%S] "))
+                f.write(parca)
+                self.satir_basi = parca.endswith("\n")
+        return len(metin)
+
+    def flush(self):
+        self.ekran.flush()
+
+    def __getattr__(self, ad):  # geri kalan her şeyi (encoding, isatty...) gerçek ekrana sor
+        return getattr(self.ekran, ad)
+
+
+def log_dosyasina_da_yaz(ad):
+    """Bundan sonra print() ile yazılan her satır results/log_<ad>.txt dosyasına da (saatiyle) eklenir.
+    Neden? Okulda akşam elektrik kesilebiliyor. Ertesi gün bu dosyaya bakıp
+    deneyin nerede, saat kaçta durduğunu görebilirsin. Dosya her satırda yazıldığı için kaybolmaz."""
+    os.makedirs(config.SONUC_KLASORU, exist_ok=True)
+    yol = os.path.join(config.SONUC_KLASORU, f"log_{ad}.txt")
+    if isinstance(sys.stdout, _EkranVeDosya):
+        sys.stdout.yol = yol  # zaten bağlıysa sadece dosya adını güncelle
+    else:
+        sys.stdout = _EkranVeDosya(sys.stdout, yol)
+    print(f"--- Kayıt dosyası: {yol} ---")
+
+
+def csv_satir_ekle(yol, satir):
+    """Bir satırı CSV'nin sonuna ekler ve diske hemen yazdırır (elektrik kesilse bile kaybolmasın)."""
+    yeni = not os.path.exists(yol)
+    with open(yol, "a", newline="", encoding="utf-8") as f:
+        yazici = csv.DictWriter(f, fieldnames=list(satir.keys()))
+        if yeni:
+            yazici.writeheader()
+        yazici.writerow(satir)
+        f.flush()
+        os.fsync(f.fileno())
