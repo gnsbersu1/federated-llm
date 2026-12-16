@@ -1,0 +1,199 @@
+# Lab Rehberi — 3 Mac mini ile Federe LoRA
+
+| Bilgisayar | Görevi | IP (elle verilecek) | Kullandığı veri |
+|---|---|---|---|
+| **Mac1** | Sunucu (SuperLink + sınav) | `192.168.10.1` | `test.jsonl` |
+| **Mac2** | İstemci A — hastane | `192.168.10.2` | `istemciA_noniid.jsonl` |
+| **Mac3** | İstemci B — finans şirketi | `192.168.10.3` | `istemciB_noniid.jsonl` |
+
+Kolaylık için `data.zip`'in tamamı (5 dosya) her Mac'e konur. Her Mac yalnızca kendi dosyasını okur.
+
+---
+
+# BÖLÜM A — Kurulum günü (bir kez yapılır, İNTERNET GEREKİR)
+
+### A1. Kablolar ve IP
+1. Her Mac'i Ethernet kablosuyla switch'e tak, switch'in fişini tak.
+2. Her Mac'te: **Sistem Ayarları → Ağ → Ethernet → Ayrıntılar → TCP/IP**
+   - IPv4'ü yapılandır: **Elle**
+   - IP adresi: yukarıdaki tablodaki adres
+   - Alt ağ maskesi: `255.255.255.0`
+   - Yönlendirici: boş bırak
+3. Ethernet'in hangi isimle göründüğünü öğren (genelde `en0`):
+   ```
+   networksetup -listallhardwareports
+   ```
+   "Hardware Port: Ethernet" altındaki `Device:` satırına bak. `en0` değilse aşağıdaki `netstat` komutlarında onu yaz.
+4. Bağlantıyı test et (Mac2'den):
+   ```
+   ping -c 3 192.168.10.1
+   ```
+   `3 packets received` görmelisin. Görmüyorsan kabloyu ve IP'yi kontrol et.
+
+### A2. Python ortamı (her Mac'te)
+Wi-Fi açık olmalı (indirme var).
+```
+curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env
+uv venv ~/fedlora --python 3.11
+source ~/fedlora/bin/activate
+uv pip install torch==2.14.1 transformers==5.20.1 peft==0.21.2 datasets==4.8.5 accelerate==1.15.0 "flwr[simulation]==1.40.0"
+```
+- `uv`: Python'u ve paketleri hızlı kuran araç.
+- `~/fedlora`: projeye özel Python ortamı. Laptoptakiyle aynı sürümler kullanılır.
+
+### A3. Kod ve veri (her Mac'te)
+```
+mkdir -p ~/fedlora_proje
+git clone https://github.com/gnsbersu1/federated-llm.git ~/fedlora_proje/federated-llm
+```
+Repo gizliyse GitHub kullanıcı adı ve şifre/token ister.
+
+`data.zip`'i e-postadan **İndirilenler**'e kaydet, sonra:
+```
+cd ~/fedlora_proje && unzip ~/Downloads/data.zip
+ls ~/fedlora_proje/data
+```
+5 dosya görmelisin: `istemciA_iid`, `istemciA_noniid`, `istemciB_iid`, `istemciB_noniid`, `test` (hepsi `.jsonl`).
+
+### A4. Ortam testi + Qwen'i indirme (her Mac'te)
+```
+cd ~/fedlora_proje/federated-llm
+python scripts/test_env.py
+```
+- İlk çalıştırmada Qwen'i indirir (~1 GB). Sonra bilgisayarda kalır, bir daha indirmez.
+- Sonunda LoRA boyutunu (~2.16 MB) ve hata olmadığını görmelisin.
+- **Ekranın fotoğrafını çek** (sürümler kanıt olarak lazım).
+
+### A5. Flower bağlantı ayarı (SADECE Mac1)
+```
+mkdir -p ~/.flwr
+cat >> ~/.flwr/config.toml <<'EOF'
+
+[superlink.lab]
+address = "127.0.0.1:8000"
+insecure = true
+EOF
+cat ~/.flwr/config.toml
+```
+Bu ayar `flwr run . lab` komutuna "deneyi bu bilgisayardaki santrale gönder" der.
+
+### A6. Prova (kurulum günü bitmeden)
+Aşağıdaki B bölümünü **`tur-sayisi=1 etiket='lab_prova'`** ile bir kez çalıştır. Sonuç geliyorsa kurulum tamamdır.
+İlk çalıştırmada Mac1'de "gelen bağlantılara izin verilsin mi?" sorusu çıkarsa → **İzin Ver**.
+
+---
+
+# BÖLÜM B — Deney günü (her deneyde)
+
+## Deneyler ve etiketler
+| Deney | Komuttaki ayar | Amaç |
+|---|---|---|
+| Light | `tur-sayisi=1 etiket='lab_light'` | Sistem gerçek ağda çalışıyor mu, 1 tur ne kadar sürüyor? |
+| Asıl (D2) | `tur-sayisi=5 etiket='lab_d2'` | Simülasyondaki sonuç (finans ~%71) lab'da da çıkıyor mu? |
+
+## Hangi dosya nerede oluşur? (`~/fedlora_proje/results/`)
+| Mac | Dosya | İçinde |
+|---|---|---|
+| Mac1 | `federe_noniid_<etiket>.csv` | ⭐ Her turun sonucu: doğruluk, MB, süre, saat |
+| Mac1 | `federe_noniid_<etiket>_lora/tur_N.pt` | Her turun LoRA'sı (devam için) |
+| Mac1 | `log_federe_noniid_<etiket>_sunucu.txt` | Sunucunun saatli kaydı |
+| Mac2 | `log_federe_noniid_<etiket>_istemciA.txt` | Hastanenin saatli kaydı |
+| Mac3 | `log_federe_noniid_<etiket>_istemciB.txt` | Finans şirketinin saatli kaydı |
+
+## Adım 0 — Hazırlık
+- [ ] Kablolar takılı, `ping` çalışıyor.
+- [ ] Wi-Fi **kapalı** (bütün trafik kablodan geçsin).
+- [ ] Elektrik kesintisi saat kaçta? Deney **en az 1 saat önce** bitmeli.
+- [ ] Günlüğe başlama saati yazıldı.
+
+## Adım 1 — Her Terminal penceresinde önce
+```
+source ~/fedlora/bin/activate
+export FLWR_DISABLE_RUNTIME_DEPENDENCY_INSTALLATION=1
+export HF_HUB_OFFLINE=1
+```
+- 1: projenin Python ortamını aç.
+- 2: Flower paketleri baştan indirmeye kalkmasın.
+- 3: Qwen'i internette arama, bilgisayardaki kopyayı kullan (Wi-Fi kapalıyken takılmasın).
+
+## Adım 2 — Sırayla başlat (sıra önemli)
+**① Mac1 — santral**
+```
+caffeinate -i flower-superlink --insecure --host 0.0.0.0 --port 8000
+```
+**② Mac2 — hastane**
+```
+caffeinate -i flower-supernode --insecure --superlink 192.168.10.1:8000 --node-config "partition-id=0"
+```
+**③ Mac3 — finans**
+```
+caffeinate -i flower-supernode --insecure --superlink 192.168.10.1:8000 --node-config "partition-id=1"
+```
+✅ Mac1'de iki kez `Activated node` görmelisin.
+(`caffeinate -i` = program çalışırken Mac uyumasın.)
+
+## Adım 3 — Trafik: BAŞLANGIÇ (Mac2, yeni Terminal)
+```
+netstat -ib -I en0 | head -2
+```
+`Ibytes` (gelen) ve `Obytes` (giden) → **fotoğraf çek.**
+
+## Adım 4 — Deneyi başlat (Mac1, yeni Terminal)
+```
+cd ~/fedlora_proje/federated-llm
+flwr run . lab --stream --run-config "bolme='noniid' tur-sayisi=5 etiket='lab_d2'"
+```
+
+## Adım 5 — İzle (lab'dan ayrılma!)
+| Nereye bak | Sağlıklı ✅ | Sorun ⚠️ |
+|---|---|---|
+| Mac2, Mac3 | `tur 1: 1-200. sorular`, `adım 25`, `adım 50` | `Error`, `Traceback` ya da 10 dk boyunca yeni satır yok |
+| Mac1 | `[Sunucu] tur N doğruluk: ...` ve `kaydedildi` | Kırmızı hata |
+
+Beklenen (simülasyondan, ±5 puan normal):
+| Tur | Tıp | Finans |
+|---|---|---|
+| 1 | ~%36 | ~%61 |
+| 5 | ~%37 | ~%71 |
+
+## Adım 6 — Trafik: BİTİŞ (Mac2)
+```
+netstat -ib -I en0 | head -2
+```
+**Fotoğraf çek.** Bitiş − başlangıç = gerçek trafik. Beklenen: 5 turda Mac2 için ~21 MB (gelen + giden).
+
+## Adım 7 — Kaydet ve yedekle (her Mac)
+```
+cd ~/fedlora_proje && zip -r sonuclar_$(hostname -s)_$(date +%Y%m%d_%H%M).zip results
+```
+- Zip'i **kendine e-postala** (Wi-Fi'ı bunun için açabilirsin; deney bitti).
+- Lab, kablolar ve ekranlar → **fotoğraf** (sunum için).
+- Günlüğe yaz: tarih ve saatler, etiket, son tur sonucu, ölçülen trafik, sorun var mıydı.
+
+## Adım 8 — Kapat
+Her Terminal'de **Ctrl + C**: önce Mac2 ve Mac3, en son Mac1.
+
+---
+
+# ⚡ Elektrik kesilirse
+1. Elektrik gelince **Adım 1 ve 2**'yi tekrarla (santral → hastane → finans).
+2. Aynı komutu sonuna `devam=true` ekleyerek çalıştır:
+   ```
+   flwr run . lab --stream --run-config "bolme='noniid' tur-sayisi=5 etiket='lab_d2' devam=true"
+   ```
+3. Ekranda `DEVAM: N. turdaki kayıt bulundu ...` satırını görmelisin.
+   Kaydedilmiş turlar tekrar yapılmaz, sonuçlar aynı CSV'ye eklenir.
+
+⚠️ Mac yeniden açılınca trafik sayacı sıfırlanır. Kesintili deneyin trafiği ölçülmüş sayılmaz; trafiği ayrı, temiz bir çalıştırmada ölçeriz.
+
+---
+
+# 🆘 Sık sorunlar
+| Belirti | Muhtemel sebep | Çözüm |
+|---|---|---|
+| `ping` cevap vermiyor | Kablo, IP ya da maske yanlış | A1'i tekrar kontrol et |
+| İstemci `Activated` olmuyor | Mac1'de santral çalışmıyor ya da güvenlik duvarı | Mac1'de Adım 2'yi kontrol et, "İzin Ver" de |
+| `No such file ... .jsonl` | Veri yanlış klasörde | `ls ~/fedlora_proje/data` → 5 dosya olmalı |
+| Qwen indirmeye çalışıp takılıyor | `HF_HUB_OFFLINE=1` yazılmadı ya da model hiç indirilmedi | Adım 1; olmazsa Wi-Fi açıp `test_env.py` |
+| `flwr run` "lab bulunamadı" diyor | A5 yapılmadı | Mac1'de A5 |
