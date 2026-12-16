@@ -10,7 +10,7 @@ version = "0.1.0"
 description = "Qwen + LoRA ile federe öğrenme (tıp + finans)"
 # Kütüphaneleri buraya YAZMIYORUZ: Flower 1.40 her çalıştırmada bunları ayrı bir
 # ortama baştan indiriyor (torch dahil birkaç GB). Hepsi zaten fedlora ortamında kurulu
-# (Windows'ta biz kurduk, Mac'lerde kurulum.sh kuruyor).
+# (Windows'ta biz kurduk, Mac'lerde LAB.md'deki A2 adımıyla kuruluyor).
 dependencies = ["flwr[simulation]>=1.40.0"]
 
 [tool.hatch.build.targets.wheel]
