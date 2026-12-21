@@ -90,7 +90,7 @@ Aşağıdaki B bölümünü **`tur-sayisi=1 etiket='lab_prova'`** ile bir kez ç
 | Deney | Komuttaki ayar | Amaç |
 |---|---|---|
 | Light | `tur-sayisi=1 etiket='lab_light'` | Sistem gerçek ağda çalışıyor mu, 1 tur ne kadar sürüyor? |
-| Asıl (D2) | `tur-sayisi=5 etiket='lab_d2'` | Simülasyondaki sonuç (finans ~%71) lab'da da çıkıyor mu? |
+| Asıl (D2) | `tur-sayisi=5 etiket='lab_d2'` | Simülasyondaki sonuç (finans ~%74,5) lab'da da çıkıyor mu? |
 
 ## Hangi dosya nerede oluşur? (`~/fedlora_proje/results/`)
 | Mac | Dosya | İçinde |
@@ -151,11 +151,15 @@ flwr run . lab --stream --run-config "bolme='noniid' tur-sayisi=5 etiket='lab_d2
 | Mac2, Mac3 | `tur 1: 1-200. sorular`, `adım 25`, `adım 50` | `Error`, `Traceback` ya da 10 dk boyunca yeni satır yok |
 | Mac1 | `[Sunucu] tur N doğruluk: ...` ve `kaydedildi` | Kırmızı hata |
 
-Beklenen (simülasyondan, ±5 puan normal):
+Beklenen (laptop simülasyonu, dengeli veri, 21 Aralık; ±5 puan normal):
 | Tur | Tıp | Finans |
 |---|---|---|
-| 1 | ~%36 | ~%61 |
-| 5 | ~%37 | ~%71 |
+| 0 (eğitimsiz) | ~%36 | ~%58 |
+| 1 | ~%33 | ~%61,5 |
+| 5 | ~%31 | ~%74,5 |
+
+Tıp her turda %31–38 arasında gidip gelir, bu normal (kısa eğitim tıp bilgisi eklemiyor). Asıl bakılacak sayı **finans**.
+Mac'te hesaplama laptoptan farklı (float32), birkaç puanlık fark beklenir.
 
 ## Adım 6 — Trafik: BİTİŞ (Mac2)
 ```

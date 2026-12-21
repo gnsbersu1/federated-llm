@@ -147,6 +147,8 @@ Modelin hangi şıkları seçtiğini saydık (200 finans sorusu):
 
 ### ⭐ Ana bulgu (rapor özeti, sunumun son slaytı ve mülakat için)
 
+> ⚠️ **21 Aralık 2026:** Bu sürüm eski (dengesiz) veriye ait. Güncel ana bulgu aşağıdaki **"Veri düzeltmesi (v3)"** bölümünde.
+
 > Yalnızca kendi tıp verisiyle eğitilen hastane modeli, finans görevinde yıkıcı unutma yaşayarak %58'den %42,5'e geriledi. Federe öğrenmede ise finans şirketinin güncellemeleri her turda ortalamaya katıldığından bu unutma önlendi ve hastanenin de kullandığı ortak model finansta %71'e ulaştı. Böylece işbirliği hastaneye, hiçbir veri paylaşmadan 28,5 puanlık bir kazanç sağladı; finans şirketi ise bu işbirliğinden kayda değer bir kayıp yaşamadı (%72,5'e karşı %71).
 
 - **Neden güvenilir?** 28,5 puanlık fark, 200 soruluk sınavdaki şans dalgalanmasının (±3-5 puan) çok üstünde. Projedeki en büyük ve en net fark bu.
@@ -161,11 +163,51 @@ Modelin hangi şıkları seçtiğini saydık (200 finans sorusu):
 
 ---
 
+## ⚠️ Veri düzeltmesi (21 Aralık 2026) – Tıp şıkları dengelendi, D1–D4 yeniden yapıldı (v3)
+
+- **Sorun (kısayol öğrenme / shortcut learning):** Tıp sorularında doğru cevap en çok A'ydı (eğitimde A:308 B:275 C:238 D:179, testte A %35,5). Model "emin değilsem A de" kısayolunu öğrenebiliyordu ve testte de bu kısayol ödüllendiriliyordu. Tıp sonucu (%36,5) ile "hep A" stratejisi (%35,5) neredeyse aynıydı, yani modelin gerçekten ne bildiği ölçülemiyordu.
+- **Düzeltme:** `prepare_data.py` içinde `TIP_SIKLARI_DENGELE = True`. Her tıp sorusunda doğru şık önceden belirlenen bir yere taşındı, yanlış şıklar karıştırıldı. Doğru cevap A/B/C/D'ye **tam eşit** dağıldı (eğitimde 250'şer, testte 50'şer). Artık "hep A" stratejisi en fazla **%25** alır.
+- **Değişmeyenler (kontrol edildi):** Aynı sorular, aynı sırada; şık metinleri ve doğru cevaplar aynı; **finans verisi birebir aynı**; 512 token sınırını aşan soru yok. Ayrı rastgele sayı üreteci (seed 43) kullanıldığı için soru seçimi değişmedi.
+- **Eski veri ve sonuçlar:** `~/fedlora_proje/data_eski`, `~/fedlora_proje/results_eski` (hiçbir şey silinmedi).
+
+### Yeni sonuçlar (son tur, v3) – eskileriyle karşılaştırma
+
+| Deney | Tıp eski | **Tıp yeni** | Finans eski | **Finans yeni** |
+|---|---|---|---|---|
+| Eğitimsiz model | %37,0 | **%36,0** | %58,0 | **%58,0** |
+| D1 Baseline (veri tek yerde) | %37,5 | **%36,5** | %75,5 | **%75,5** |
+| D2 Federe non-IID | %40,0 | **%31,0** | %71,0 | **%74,5** |
+| D3 Federe IID | %37,5 | **%32,5** | %73,0 | **%75,5** |
+| D4 Hastane tek başına | %39,5 | **%31,0** | %42,5 | **%40,0** |
+| D4 Finans şirketi tek başına | %39,5 | **%34,5** | %72,5 | **%71,5** |
+
+Tur tur (yeni): D2 finans 58 → 61,5 → 70,5 → 71,5 → 74,5 → 74,5. Hastane tek başına finans 58 → 57,5 → 56 → 56 → 57 → **40** (unutma son turda ani geldi).
+
+### Ne öğrendik?
+
+1. **Ana bulgu korundu, hatta güçlendi:** Hastane tek başına finansta %40, federe modelde %74,5 → **+34,5 puan**. Finans şirketi için fark 3 puan (şans), yani zarar yok.
+2. **Federe ≈ merkezi:** Federe non-IID (%74,5) ile verinin tek yerde toplandığı baseline (%75,5) arasında sadece 1 puan fark var. Veri hiç paylaşılmadan neredeyse aynı sonuç.
+3. **Model tıbbı zaten biliyor:** Dengeli testte şans %25, eğitimsiz Qwen %36 alıyor. Bu ~11 puan gerçek bilgi (ön eğitimden gelen). Eski veride bunu "hep A" (%35,5) ile karıştırıyorduk.
+4. **Kısa eğitim tıp bilgisi eklemiyor:** Eğitimden sonra tıp %31–38 arasında gidip geliyor (gürültü). İnce ayar modele **görev öğretir** (finans: haberi sınıflandırmak, %58 → %75), **bilgi öğretmez** (tıp).
+5. **Dikkat:** Son turda tıpın birkaç deneyde %31'e düşmesi gürültü sınırında. Tek çalıştırma; kesin konuşmak için farklı seed'lerle tekrar gerekir.
+
+### ⭐ Güncel ana bulgu (v3)
+
+> Yalnızca kendi tıp verisiyle eğitilen hastane modeli, finans görevinde yıkıcı unutma yaşayarak %58'den %40'a geriledi. Federe öğrenmeye katıldığında ise ortak model finansta %74,5'e ulaştı; bu, tüm verinin tek yerde toplandığı merkezi eğitimin (%75,5) neredeyse aynısı. Böylece işbirliği hastaneye, hiçbir veri paylaşmadan 34,5 puanlık bir kazanç sağladı; finans şirketi ise kayda değer bir kayıp yaşamadı (%71,5'e karşı %74,5).
+
+### Bu kısmı SEN dolduracaksın
+
+- Şıkları dengelemeden önce tıp sonucunu ___ sanıyordum, dengeledikten sonra ___ olduğunu gördüm.
+- "İnce ayar görev öğretir, bilgi öğretmez" cümlesini kendi kelimelerimle şöyle anlatırım: ___
+
+---
+
 ## İleride yapılacak deneyler – unutma listesi
 
 Öncelik sırasıyla:
 
 - [x] **D4 – Sadece yerel eğitim:** Hastane federasyona katılmayıp tek başına eğitseydi ne olurdu? Federe öğrenmenin faydasını gösterir.
+- [x] **Tıp şıklarını dengeleme (21 Aralık):** Kısayol öğrenme kapatıldı, D1–D4 yeniden yapıldı (v3).
 - [ ] **LoRA rank (r = 4, 8, 16):** r=4 ile LoRA ve ağ trafiği yarıya iner. Soru: doğruluk düşer mi?
 - [ ] **16 bit gönderim:** LoRA sayıları 32 bit yerine 16 bitle gönderilirse trafik yarıya iner (43 → ~22 MB). Doğruluk bozulur mu?
 - [ ] **Tekrar (seed 42, 43, 44):** D1 > IID > non-IID sıralaması gerçek mi, şans mı?
