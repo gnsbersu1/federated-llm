@@ -43,7 +43,8 @@ def main(grid: Grid, context: Context) -> None:
     ortak.log_dosyasina_da_yaz(f"{ad}_sunucu")
     device = ortak.cihaz_sec()
     test = ortak.jsonl_oku("test")
-    print(f"\n=== FEDERE EĞİTİM: bölme={bolme}, {tur_sayisi} tur, 2 istemci, etiket='{etiket}' ===")
+    seed = ortak.seed_kur(context.run_config)
+    print(f"\n=== FEDERE EĞİTİM: bölme={bolme}, {tur_sayisi} tur, 2 istemci, etiket='{etiket}', seed={seed} ===")
 
     # --- 1) Başlangıç LoRA'sı (boş: modele henüz hiçbir etkisi yok) ---
     ortak.seed_ayarla()

@@ -31,3 +31,4 @@ bolme = "noniid"     # "noniid": A sadece tıp, B sadece finans  |  "iid": karı
 tur-sayisi = 5
 etiket = ""          # sonuç dosyalarının adına eklenir: "lab" → federe_noniid_lab.csv (eski sonuçlar ezilmez)
 devam = false        # true: elektrik kesildiyse son kaydedilen turdan devam et
+seed = 0             # tekrar deneyi için rastgelelik: 0 = varsayılan (42), ör. seed=43. Bütün Mac'lere komuttan gider

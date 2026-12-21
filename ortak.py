@@ -32,8 +32,22 @@ def cihaz_sec():
     return "cpu"
 
 
-def seed_ayarla(seed=config.SEED):
+def seed_kur(run_config):
+    """Deney komutundaki seed'i (--run-config "... seed=43") kullanır.
+
+    seed yoksa ya da 0 ise config.SEED (varsayılan 42) aynen kalır.
+    Lab'da seed tek yerden (Mac1'deki komut) verilir, Flower onu bütün Mac'lere dağıtır.
+    """
+    s = int(run_config.get("seed", 0))
+    if s:
+        config.SEED = s
+    return config.SEED
+
+
+def seed_ayarla(seed=None):
     """Tüm rastgelelik kaynaklarını sabitler: aynı seed = aynı sonuç."""
+    if seed is None:
+        seed = config.SEED
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)

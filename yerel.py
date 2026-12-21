@@ -65,7 +65,8 @@ for istemci in istemciler:
         ortak.egit(model, yukleyici, device, max_adim=config.LOKAL_ADIM)
         sinav(tur)
 
-    yol = os.path.join(config.SONUC_KLASORU, f"yerel_{istemci}.csv")
+    ek = "" if config.SEED == 42 else f"_seed{config.SEED}"  # tekrar deneyleri eskisinin üzerine yazmasın
+    yol = os.path.join(config.SONUC_KLASORU, f"yerel_{istemci}{ek}.csv")
     with open(yol, "w", newline="", encoding="utf-8") as f:
         yazici = csv.DictWriter(f, fieldnames=list(kayitlar[0].keys()))
         yazici.writeheader()

@@ -193,12 +193,48 @@ Tur tur (yeni): D2 finans 58 → 61,5 → 70,5 → 71,5 → 74,5 → 74,5. Hasta
 
 ### ⭐ Güncel ana bulgu (v3)
 
+> ⚠️ Bu paragraf tek çalıştırmaya (seed 42) dayanıyor. **3 tekrarlı ve daha güvenilir sürümü aşağıdaki "Tekrar deneyi" bölümünde.**
+
 > Yalnızca kendi tıp verisiyle eğitilen hastane modeli, finans görevinde yıkıcı unutma yaşayarak %58'den %40'a geriledi. Federe öğrenmeye katıldığında ise ortak model finansta %74,5'e ulaştı; bu, tüm verinin tek yerde toplandığı merkezi eğitimin (%75,5) neredeyse aynısı. Böylece işbirliği hastaneye, hiçbir veri paylaşmadan 34,5 puanlık bir kazanç sağladı; finans şirketi ise kayda değer bir kayıp yaşamadı (%71,5'e karşı %74,5).
 
 ### Bu kısmı SEN dolduracaksın
 
 - Şıkları dengelemeden önce tıp sonucunu ___ sanıyordum, dengeledikten sonra ___ olduğunu gördüm.
 - "İnce ayar görev öğretir, bilgi öğretmez" cümlesini kendi kelimelerimle şöyle anlatırım: ___
+
+---
+
+## Tekrar deneyi (21 Aralık 2026) – "Tek çalıştırma mı, şans mı?"
+
+- **Ne yaptım:** D2 (federe non-IID) ve D4'ün hastane kısmını (tek başına) 3 farklı seed ile çalıştırdım: 42, 43, 44. Veri ve test aynı; sadece rastgelelik değişti (başlangıç LoRA'sı, soruların tur sırası, dropout).
+- **Komut:** `python federe.py --seed 43 --etiket seed43`, `FEDLORA_SEED=43 python yerel.py A`
+- **Sonuç dosyaları:** `federe_noniid_seed43/44.csv`, `yerel_A_seed43/44.csv` (seed 42 = `federe_noniid.csv`, `yerel_A.csv`)
+
+### Finans doğruluğu, son tur (%)
+
+| | Seed 42 | Seed 43 | Seed 44 | **Ortalama** |
+|---|---|---|---|---|
+| Federe (hastanenin de kullandığı ortak model) | 74,5 | 72,5 | 74,0 | **73,7** |
+| Hastane tek başına | 40,0 | 57,0 | 34,0 | **43,7** |
+| **Fark** | +34,5 | +15,5 | +40,0 | **+30,0** |
+
+Tur tur finans:
+- Federe: 58 → 61,5/62/62 → 70,5/70/71,5 → 71,5/71,5/72 → 74,5/74/75,5 → 74,5/72,5/74 (üç seed neredeyse aynı)
+- Hastane tek başına: seed 42 son turda çöktü (57 → 40), seed 43 hiç çökmedi (~57), seed 44 ilk turdan çöktü (36 → 34)
+
+### Ne öğrendik?
+
+1. **Federe öğrenme istikrarlı:** 3 tekrarda da %72,5–74,5.
+2. **Tek başına eğitim öngörülemez:** 3 denemenin 2'sinde hastane finansı ciddi şekilde unuttu (%40, %34), 1'inde unutmadı ama gelişemedi de (%57 ≈ eğitimsiz %58). Hiçbir denemede %60'ı geçemedi.
+3. **Fark şans değil:** Ortalama +30 puan, en kötü durumda bile +15,5 puan (gürültü sınırı ~5 puan).
+4. **Tıp (gözlem):** Federe modelde üç seed'de de tıp 4. turda ~%39, 5. turda ~%32 (eğitimsiz %36'nın altı). Şimdilik sadece not.
+5. **Aynı seed = birebir aynı sonuç değil:** GPU hesapları çok küçük farklar üretebiliyor. Aynı seed'le tekrar çalıştırınca 1. turda 1,5–2 puan (3–4 soru) fark çıktı. Bu yüzden lab ile simülasyonu ±5 puan içinde karşılaştırıyoruz.
+
+### ⭐ Güncel ana bulgu (3 tekrarlı, sunum ve mülakat için)
+
+> Federe öğrenme, hastaneyi hiç finans verisi görmeden finansta 3 tekrarın hepsinde ~%74'e taşıdı; bu, tüm verinin tek yerde toplandığı merkezi eğitimin (%75,5) neredeyse aynısı. Tek başına eğitimde ise sonuç öngörülemez: 3 denemenin 2'sinde model daha önce bildiği finans becerisini unuttu (yıkıcı unutma), hiçbirinde gelişemedi. Federe öğrenmenin hastaneye kazancı ortalama +30 puan, en kötü durumda bile +15,5 puan. Yani federe öğrenme sadece daha iyi değil, aynı zamanda daha istikrarlı.
+
+- **"Tek çalıştırma mı?" sorusuna cevap:** "Hayır, 3 tekrar yaptım. İlk çalıştırmadaki +34,5'in bir kısmının şanstan geldiğini gördüm ve ortalama ile en kötü durumu raporladım."
 
 ---
 
@@ -210,7 +246,8 @@ Tur tur (yeni): D2 finans 58 → 61,5 → 70,5 → 71,5 → 74,5 → 74,5. Hasta
 - [x] **Tıp şıklarını dengeleme (21 Aralık):** Kısayol öğrenme kapatıldı, D1–D4 yeniden yapıldı (v3).
 - [ ] **LoRA rank (r = 4, 8, 16):** r=4 ile LoRA ve ağ trafiği yarıya iner. Soru: doğruluk düşer mi?
 - [ ] **16 bit gönderim:** LoRA sayıları 32 bit yerine 16 bitle gönderilirse trafik yarıya iner (43 → ~22 MB). Doğruluk bozulur mu?
-- [ ] **Tekrar (seed 42, 43, 44):** D1 > IID > non-IID sıralaması gerçek mi, şans mı?
+- [x] **Tekrar (seed 42, 43, 44) – D2 ve hastane tek başına:** Yapıldı (21 Aralık), ana bulgu doğrulandı.
+- [ ] **Tekrar – D1 ve D3:** D1 > IID > non-IID sıralaması gerçek mi, şans mı? (öncelik düşük)
 - [ ] *(Zaman kalırsa)* **Tur × adım dengesi:** 1×250, 5×50, 10×25 (toplam eğitim aynı). Daha az tur = daha az trafik.
 
 ---

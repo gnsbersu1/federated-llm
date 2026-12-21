@@ -35,7 +35,10 @@ OGRENME_ORANI = 2e-4    # her adımda ağırlıkların ne kadar değişeceği
 BATCH_BOYUTU = 2        # aynı anda kaç örnek işleneceği (6 GB ekran kartında 4 sığmıyor)
 GRAD_BIRIKTIRME = 2     # kaç batch'in düzeltmesi biriktirilip birlikte uygulanacağı
                         # → etkili batch = 2 × 2 = 4 örnek (bellek az, sonuç batch 4 ile aynı)
-SEED = 42               # rastgelelik tohumu: aynı sayı = aynı sonuç (deneyleri karşılaştırabilmek için)
+SEED = int(os.environ.get("FEDLORA_SEED", 42))  # rastgelelik tohumu: aynı sayı = aynı sonuç
+#  Tekrar deneyi için farklı seed: FEDLORA_SEED=43 python federe.py --etiket seed43
+#  (başlangıç LoRA'sını, soruların tur sırasını ve dropout'u değiştirir; veri dosyaları aynı kalır.
+#   prepare_data.py'yi bu değişken AYARLIYKEN çalıştırma, yoksa farklı veri üretir.)
 EPOCH = 1               # baseline'da tüm eğitim verisinin üzerinden kaç kez geçileceği
 ORNEK_SORU_SAYISI = 3   # her alandan, eğitim öncesi/sonrası cevaplarını karşılaştıracağımız soru sayısı
 

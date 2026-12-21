@@ -91,6 +91,9 @@ Aşağıdaki B bölümünü **`tur-sayisi=1 etiket='lab_prova'`** ile bir kez ç
 |---|---|---|
 | Light | `tur-sayisi=1 etiket='lab_light'` | Sistem gerçek ağda çalışıyor mu, 1 tur ne kadar sürüyor? |
 | Asıl (D2) | `tur-sayisi=5 etiket='lab_d2'` | Simülasyondaki sonuç (finans ~%74,5) lab'da da çıkıyor mu? |
+| Tekrar | `tur-sayisi=5 etiket='lab_seed43' seed=43` | Gerçek ağda da tekrarlanıyor mu? (simülasyonda seed 43: finans %72,5) |
+
+`seed` yazılmazsa 42 kullanılır. Seed sadece Mac1'deki komuta yazılır, Flower onu bütün Mac'lere kendisi dağıtır.
 
 ## Hangi dosya nerede oluşur? (`~/fedlora_proje/results/`)
 | Mac | Dosya | İçinde |
@@ -150,6 +153,7 @@ flwr run . lab --stream --run-config "bolme='noniid' tur-sayisi=5 etiket='lab_d2
 |---|---|---|
 | Mac2, Mac3 | `tur 1: 1-200. sorular`, `adım 25`, `adım 50` | `Error`, `Traceback` ya da 10 dk boyunca yeni satır yok |
 | Mac1 | `[Sunucu] tur N doğruluk: ...` ve `kaydedildi` | Kırmızı hata |
+| 3 Mac'in log'u | Hepsinde aynı `seed=...` (Mac1 başlıkta, Mac2/Mac3 `eğitiliyor... (seed=...)`) | Seed'ler farklı |
 
 Beklenen (laptop simülasyonu, dengeli veri, 21 Aralık; ±5 puan normal):
 | Tur | Tıp | Finans |

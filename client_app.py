@@ -31,7 +31,8 @@ def train(msg: Message, context: Context):
     etiket = context.run_config.get("etiket", "")
     ortak.log_dosyasina_da_yaz(f"federe_{bolme}" + (f"_{etiket}" if etiket else "") + f"_istemci{istemci}")
 
-    ortak.seed_ayarla(config.SEED + tur)  # her tur farklı ama tekrarlanabilir rastgelelik
+    seed = ortak.seed_kur(context.run_config)  # sunucuyla aynı seed (komuttan gelir)
+    ortak.seed_ayarla(seed + tur)  # her tur farklı ama tekrarlanabilir rastgelelik
     device = ortak.cihaz_sec()
 
     # --- 1) Modeli yükle ve sunucudan gelen ortak LoRA'yı içine koy ---
@@ -47,7 +48,7 @@ def train(msg: Message, context: Context):
     dilim, bas = ortak.tur_dilimi(veri, tur)
     yukleyici = ortak.veri_yukleyici(dilim, tok, config.BATCH_BOYUTU, karistir=False)
     print(f"[İstemci {istemci}] tur {tur}: {bas + 1}-{bas + len(dilim)}. sorular ({len(veri)} sorudan), "
-          f"{config.LOKAL_ADIM} adım eğitiliyor...")
+          f"{config.LOKAL_ADIM} adım eğitiliyor... (seed={seed})")
     train_loss = ortak.egit(model, yukleyici, device, max_adim=config.LOKAL_ADIM)
 
     # --- 3) Sadece LoRA ağırlıklarını geri gönder (modelin kendisi ~1 GB, LoRA ~2 MB) ---
