@@ -30,6 +30,12 @@ random.seed(config.SEED)  # sabit seed: her çalıştırmada aynı bölme
 tok = AutoTokenizer.from_pretrained(config.MODEL_ADI)
 HARFLER = "ABCDE"
 
+# Tıp şıklarını dengele: doğru cevap A/B/C/D'ye TAM EŞİT dağılsın (her biri %25).
+# Neden: MedMCQA'da doğru cevap en çok A (eğitimde A:308 B:275 C:238 D:179). Model bunu
+# fark edip "emin değilsem A de" kısayolunu öğreniyordu. Sorular AYNI kalır, sadece
+# şıkların yeri değişir. False yaparsan eski (dengesiz) veri üretilir.
+TIP_SIKLARI_DENGELE = True
+
 
 def sikli_ornek(soru, secenekler, dogru_index, alan):
     """Bir soruyu şıklarıyla birlikte sohbet formatına çevirir.
@@ -48,7 +54,26 @@ def sikli_ornek(soru, secenekler, dogru_index, alan):
         "category": alan,
         "harfler": harfler,   # bu soruda hangi şıklar var (ör. "ABCD")
         "dogru": dogru,       # doğru şıkkın harfi (ölçerken kullanacağız)
+        "_ham": (soru, list(secenekler), dogru_index),  # şık dengeleme için; dosyaya yazılmaz
     }
+
+
+def siklari_dengele(ornekler, rng):
+    """Her sorunun doğru şıkkını önceden belirlenen bir yere taşır, yanlış şıkları karıştırır.
+
+    Hedef yerler A/B/C/D'ye eşit bölünür: 200 soruda her harf tam 50 kez doğru olur.
+    """
+    sik_sayisi = len(ornekler[0]["harfler"])
+    hedefler = [i % sik_sayisi for i in range(len(ornekler))]
+    rng.shuffle(hedefler)
+    yeni = []
+    for o, hedef in zip(ornekler, hedefler):
+        soru, secenekler, dogru_index = o["_ham"]
+        yanlislar = [s for i, s in enumerate(secenekler) if i != dogru_index]
+        rng.shuffle(yanlislar)
+        yanlislar.insert(hedef, secenekler[dogru_index])
+        yeni.append(sikli_ornek(soru, yanlislar, hedef, o["category"]))
+    return yeni
 
 
 # ---------------------------------------------------------------------
@@ -122,8 +147,14 @@ for alan, hazirla in [("tip", tip_hazirla), ("finans", finans_hazirla)]:
     # Güvenlik kontrolü: sınavdaki bir soru eğitim havuzunda da varsa onu eğitimden çıkar
     sinav_sorulari = {o["messages"][0]["content"] for o in alan_test}
     alan_egitim = [o for o in alan_egitim if o["messages"][0]["content"] not in sinav_sorulari]
+    alan_egitim = sec(alan_egitim, config.ALAN_BASINA_EGITIM)
+    if alan == "tip" and TIP_SIKLARI_DENGELE:
+        # Ayrı bir rastgele sayı üreteci: genel sıra bozulmasın, aynı sorular seçilsin
+        rng = random.Random(config.SEED + 1)
+        alan_test = siklari_dengele(alan_test, rng)
+        alan_egitim = siklari_dengele(alan_egitim, rng)
     test += alan_test
-    egitim[alan] = sec(alan_egitim, config.ALAN_BASINA_EGITIM)
+    egitim[alan] = alan_egitim
 
 # ---------------------------------------------------------------------
 # Non-IID: her istemci SADECE kendi alanını görür (A = hastane, B = finans şirketi)
@@ -149,6 +180,7 @@ def kaydet(veri, ad):
     yol = os.path.join(config.VERI_KLASORU, f"{ad}.jsonl")
     with open(yol, "w", encoding="utf-8") as f:
         for o in veri:
+            o = {k: v for k, v in o.items() if k != "_ham"}
             f.write(json.dumps(o, ensure_ascii=False) + "\n")
     print(f"  {yol:32s} {len(veri):5d} örnek")
 
@@ -168,6 +200,7 @@ print(f"{'alan':10s}" + "".join(f"{ad:>10s}" for ad in parcalar))
 for alan in config.ALANLAR:
     print(f"{alan:10s}" + "".join(f"{Counter(o['category'] for o in p)[alan]:10d}" for p in parcalar.values()))
 
-print("\nDoğru cevap harflerinin dağılımı (test):")
-for alan in config.ALANLAR:
-    print(f"  {alan:8s}", dict(sorted(Counter(o["dogru"] for o in test if o["category"] == alan).items())))
+for baslik, parca in [("test", test), ("eğitim", istemciA_noniid + istemciB_noniid)]:
+    print(f"\nDoğru cevap harflerinin dağılımı ({baslik}):")
+    for alan in config.ALANLAR:
+        print(f"  {alan:8s}", dict(sorted(Counter(o["dogru"] for o in parca if o["category"] == alan).items())))
