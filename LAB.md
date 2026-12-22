@@ -1,10 +1,13 @@
 # Lab Rehberi — 3 Mac mini ile Federe LoRA
 
-| Bilgisayar | Görevi | IP (elle verilecek) | Kullandığı veri |
+| Bilgisayar | Görevi | IP (A1'de öğrenilir, buraya not et) | Kullandığı veri |
 |---|---|---|---|
-| **Mac1** | Sunucu (SuperLink + sınav) | `192.168.10.1` | `test.jsonl` |
-| **Mac2** | İstemci A — hastane | `192.168.10.2` | `istemciA_noniid.jsonl` |
-| **Mac3** | İstemci B — finans şirketi | `192.168.10.3` | `istemciB_noniid.jsonl` |
+| **Mac1** | Sunucu (SuperLink + sınav) | `192.168.5.___` | `test.jsonl` |
+| **Mac2** | İstemci A — hastane | `192.168.5.___` | `istemciA_noniid.jsonl` |
+| **Mac3** | İstemci B — finans şirketi | `192.168.5.___` | `istemciB_noniid.jsonl` |
+
+⚠️ Lab'ın ağı zaten kurulu (192.168.5.x). **IP ayarlarını DEĞİŞTİRME**, kablolara dokunma; Mac'lerin mevcut IP'lerini kullanıyoruz.
+Aşağıdaki komutlarda `<Mac1-IP>` gördüğün yere Mac1'in IP'sini yaz.
 
 Veri repo'daki `data.zip` içinde (5 dosya, ~1,7 MB). Hepsi her Mac'e konur, her Mac yalnızca kendi dosyasını okur.
 
@@ -12,26 +15,28 @@ Veri repo'daki `data.zip` içinde (5 dosya, ~1,7 MB). Hepsi her Mac'e konur, her
 
 # BÖLÜM A — Kurulum günü (bir kez yapılır, İNTERNET GEREKİR)
 
-### A1. Kablolar ve IP
-1. Her Mac'i Ethernet kablosuyla switch'e tak, switch'in fişini tak.
-2. Her Mac'te: **Sistem Ayarları → Ağ → Ethernet → Ayrıntılar → TCP/IP**
-   - IPv4'ü yapılandır: **Elle**
-   - IP adresi: yukarıdaki tablodaki adres
-   - Alt ağ maskesi: `255.255.255.0`
-   - Yönlendirici: boş bırak
-3. Ethernet'in hangi isimle göründüğünü öğren (genelde `en0`):
-   ```
-   networksetup -listallhardwareports
-   ```
-   "Hardware Port: Ethernet" altındaki `Device:` satırına bak. `en0` değilse aşağıdaki `netstat` komutlarında onu yaz.
-4. Bağlantıyı test et (Mac2'den):
-   ```
-   ping -c 3 192.168.10.1
-   ```
-   `3 packets received` görmelisin. Görmüyorsan kabloyu ve IP'yi kontrol et.
+### A1. Mac'i tanı (her Mac'te, hiçbir şeyi değiştirmez)
+Terminal'i aç: `Cmd + Boşluk` → **Terminal** → Enter. Sonra:
+```
+echo "IP: $(ipconfig getifaddr en0)"; echo "Cip: $(uname -m)"; echo "macOS: $(sw_vers -productVersion)"; curl -sI https://github.com | head -1
+```
+| Satır | Anlamı |
+|---|---|
+| `IP: 192.168.5.x` | Mac'in ağdaki adresi → yukarıdaki tabloya not et |
+| `IP:` boş | Ethernet `en0` değil ya da kablo bağlı değil → `networksetup -listallhardwareports` ile Ethernet'in `Device:` adına bak |
+| `Cip: arm64` | Apple çipi (M1/M2...) ✅ |
+| `HTTP/2 200` | İnternet var ✅ (kurulum için gerekli) |
+
+**Ekranın fotoğrafını çek.**
+
+Mac'lerin birbirini gördüğünü test et (Mac2'den ve Mac3'ten):
+```
+ping -c 3 <Mac1-IP>
+```
+`3 packets received` görmelisin.
 
 ### A2. Python ortamı (her Mac'te)
-Wi-Fi açık olmalı (indirme var).
+İnternet gerekli (A1'de `HTTP/2 200` gördüysen tamam).
 ```
 curl -LsSf https://astral.sh/uv/install.sh | sh
 source $HOME/.local/bin/env
@@ -43,17 +48,15 @@ uv pip install torch==2.14.1 transformers==5.20.1 peft==0.21.2 datasets==4.8.5 a
 - `~/fedlora`: projeye özel Python ortamı. Laptoptakiyle aynı sürümler kullanılır.
 
 ### A3. Kod ve veri (her Mac'te)
+Kod GitHub'dan zip olarak iner (`git` gerekmez; repo herkese açık, giriş gerekmez). Veri (`data.zip`) kodun içinde gelir:
 ```
-mkdir -p ~/fedlora_proje
-git clone https://github.com/gnsbersu1/federated-llm.git ~/fedlora_proje/federated-llm
+mkdir -p ~/fedlora_proje && cd ~/fedlora_proje
+curl -L -o kod.zip https://github.com/gnsbersu1/federated-llm/archive/refs/heads/main.zip
+unzip -q kod.zip && mv federated-llm-main federated-llm && rm kod.zip
+unzip -q federated-llm/data.zip
+ls data
 ```
-Repo gizliyse GitHub kullanıcı adı ve şifre/token ister.
-
-Veri (`data.zip`) kodla birlikte indi. Açmak için:
-```
-cd ~/fedlora_proje && unzip federated-llm/data.zip
-ls ~/fedlora_proje/data
-```
+Kod sonradan güncellenirse: `cd ~/fedlora_proje && rm -rf federated-llm` yapıp ilk üç satırı tekrarla (veri ve sonuçlar silinmez).
 5 dosya görmelisin: `istemciA_iid`, `istemciA_noniid`, `istemciB_iid`, `istemciB_noniid`, `test` (hepsi `.jsonl`).
 
 ### A4. Ortam testi + Qwen'i indirme (her Mac'te)
@@ -127,11 +130,11 @@ caffeinate -i flower-superlink --insecure --host 0.0.0.0 --port 8000
 ```
 **② Mac2 — hastane**
 ```
-caffeinate -i flower-supernode --insecure --superlink 192.168.10.1:8000 --node-config "partition-id=0"
+caffeinate -i flower-supernode --insecure --superlink <Mac1-IP>:8000 --node-config "partition-id=0"
 ```
 **③ Mac3 — finans**
 ```
-caffeinate -i flower-supernode --insecure --superlink 192.168.10.1:8000 --node-config "partition-id=1"
+caffeinate -i flower-supernode --insecure --superlink <Mac1-IP>:8000 --node-config "partition-id=1"
 ```
 ✅ Mac1'de iki kez `Activated node` görmelisin.
 (`caffeinate -i` = program çalışırken Mac uyumasın.)
@@ -200,7 +203,7 @@ Her Terminal'de **Ctrl + C**: önce Mac2 ve Mac3, en son Mac1.
 # 🆘 Sık sorunlar
 | Belirti | Muhtemel sebep | Çözüm |
 |---|---|---|
-| `ping` cevap vermiyor | Kablo, IP ya da maske yanlış | A1'i tekrar kontrol et |
+| `ping` cevap vermiyor | Kablo takılı değil ya da IP yanlış yazıldı | Kabloları ve A1'deki IP'yi kontrol et, olmazsa Salih'e sor (IP ayarını kendin değiştirme) |
 | İstemci `Activated` olmuyor | Mac1'de santral çalışmıyor ya da güvenlik duvarı | Mac1'de Adım 2'yi kontrol et, "İzin Ver" de |
 | `No such file ... .jsonl` | Veri yanlış klasörde | `ls ~/fedlora_proje/data` → 5 dosya olmalı |
 | Qwen indirmeye çalışıp takılıyor | `HF_HUB_OFFLINE=1` yazılmadı ya da model hiç indirilmedi | Adım 1; olmazsa Wi-Fi açıp `test_env.py` |
